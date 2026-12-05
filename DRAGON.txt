@@ -1,0 +1,285 @@
+--// DRAGON - หน้าคีย์สไตล์การ์ด สีสายรุ้ง
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local CORRECT_KEY = "462023"
+local KEY_LINK = "https://example.com/getkey" -- ใส่ลิงก์รับคีย์ของคุณตรงนี้
+
+--============== ฟังก์ชันช่วย ==============
+local function corner(obj, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = obj
+    return c
+end
+
+local rainbowGradients = {}
+local function rainbow(obj)
+    local g = Instance.new("UIGradient")
+    g.Parent = obj
+    table.insert(rainbowGradients, g)
+    return g
+end
+
+local function rainbowSequence(offset)
+    local keys = {}
+    for i = 0, 6 do
+        local t = i / 6
+        keys[#keys + 1] = ColorSequenceKeypoint.new(t, Color3.fromHSV((t + offset) % 1, 0.75, 1))
+    end
+    return ColorSequence.new(keys)
+end
+
+--============== GUI ==============
+local gui = Instance.new("ScreenGui")
+gui.Name = "DragonKey"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+
+-- พื้นหลังมืด
+local dim = Instance.new("Frame")
+dim.Size = UDim2.fromScale(1, 1)
+dim.BackgroundColor3 = Color3.new(0, 0, 0)
+dim.BackgroundTransparency = 0.45
+dim.BorderSizePixel = 0
+dim.Parent = gui
+
+-- การ์ดหลัก
+local card = Instance.new("Frame")
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.fromScale(0.5, 0.5)
+card.Size = UDim2.fromOffset(440, 330)
+card.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+card.BorderSizePixel = 0
+card.Parent = gui
+corner(card, 22)
+
+local scale = Instance.new("UIScale")
+scale.Parent = card
+local cam = workspace.CurrentCamera
+local function fit()
+    local v = cam.ViewportSize
+    scale.Scale = math.clamp(math.min(v.X / 520, v.Y / 400), 0.6, 1.3)
+end
+fit()
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+
+-- ขอบสายรุ้ง
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Color = Color3.new(1, 1, 1)
+stroke.Parent = card
+rainbow(stroke)
+
+-- ไอคอนตัว D
+local icon = Instance.new("TextLabel")
+icon.Position = UDim2.fromOffset(24, 22)
+icon.Size = UDim2.fromOffset(60, 60)
+icon.BackgroundColor3 = Color3.new(1, 1, 1)
+icon.Text = "D"
+icon.Font = Enum.Font.GothamBold
+icon.TextSize = 28
+icon.TextColor3 = Color3.new(1, 1, 1)
+icon.Parent = card
+corner(icon, 14)
+rainbow(icon)
+
+-- แถบกุญแจสายรุ้ง (เหมือนก้านกุญแจในรูป)
+local bar = Instance.new("Frame")
+bar.Position = UDim2.fromOffset(84, 38)
+bar.Size = UDim2.new(1, -170, 0, 26)
+bar.BackgroundColor3 = Color3.new(1, 1, 1)
+bar.BorderSizePixel = 0
+bar.Parent = card
+corner(bar, 6)
+rainbow(bar)
+
+-- ปุ่มปิด
+local close = Instance.new("TextButton")
+close.AnchorPoint = Vector2.new(1, 0)
+close.Position = UDim2.new(1, -18, 0, 22)
+close.Size = UDim2.fromOffset(36, 36)
+close.BackgroundColor3 = Color3.fromRGB(40, 43, 52)
+close.Text = "✕"
+close.Font = Enum.Font.GothamBold
+close.TextSize = 16
+close.TextColor3 = Color3.fromRGB(200, 200, 210)
+close.AutoButtonColor = true
+close.Parent = card
+corner(close, 18)
+
+-- ชื่อ
+local title = Instance.new("TextLabel")
+title.Position = UDim2.fromOffset(24, 98)
+title.Size = UDim2.new(1, -48, 0, 28)
+title.BackgroundTransparency = 1
+title.Text = "DRAGON script"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 22
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Parent = card
+rainbow(title)
+
+-- คำเตือน
+local warn = Instance.new("TextLabel")
+warn.Position = UDim2.fromOffset(24, 128)
+warn.Size = UDim2.new(1, -48, 0, 18)
+warn.BackgroundTransparency = 1
+warn.Text = "⚠ ใส่คีย์ให้ถูกต้องเพื่อเข้าใช้งาน"
+warn.Font = Enum.Font.Gotham
+warn.TextSize = 13
+warn.TextXAlignment = Enum.TextXAlignment.Left
+warn.TextColor3 = Color3.fromRGB(190, 195, 205)
+warn.Parent = card
+
+-- ช่องใส่คีย์
+local box = Instance.new("TextBox")
+box.Position = UDim2.fromOffset(24, 158)
+box.Size = UDim2.new(1, -48, 0, 46)
+box.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+box.PlaceholderText = "Paste your key"
+box.PlaceholderColor3 = Color3.fromRGB(130, 130, 140)
+box.Text = ""
+box.Font = Enum.Font.Code
+box.TextSize = 15
+box.TextColor3 = Color3.new(1, 1, 1)
+box.TextXAlignment = Enum.TextXAlignment.Left
+box.ClearTextOnFocus = false
+box.Parent = card
+corner(box, 14)
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft = UDim.new(0, 16)
+pad.Parent = box
+local boxStroke = Instance.new("UIStroke")
+boxStroke.Thickness = 1.5
+boxStroke.Color = Color3.new(1, 1, 1)
+boxStroke.Transparency = 0.4
+boxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+boxStroke.Parent = box
+rainbow(boxStroke)
+
+-- ปุ่ม Get key
+local getKey = Instance.new("TextButton")
+getKey.Position = UDim2.fromOffset(24, 218)
+getKey.Size = UDim2.new(0.5, -30, 0, 44)
+getKey.BackgroundColor3 = Color3.fromRGB(28, 30, 36)
+getKey.Text = "Get key  ↗"
+getKey.Font = Enum.Font.GothamMedium
+getKey.TextSize = 16
+getKey.TextColor3 = Color3.new(1, 1, 1)
+getKey.Parent = card
+corner(getKey, 22)
+local gkStroke = Instance.new("UIStroke")
+gkStroke.Thickness = 1.5
+gkStroke.Color = Color3.new(1, 1, 1)
+gkStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+gkStroke.Parent = getKey
+rainbow(gkStroke)
+
+-- ปุ่ม Redeem (พื้นสายรุ้ง)
+local redeem = Instance.new("TextButton")
+redeem.AnchorPoint = Vector2.new(1, 0)
+redeem.Position = UDim2.new(1, -24, 0, 218)
+redeem.Size = UDim2.new(0.5, -30, 0, 44)
+redeem.BackgroundColor3 = Color3.new(1, 1, 1)
+redeem.Text = "Redeem"
+redeem.Font = Enum.Font.GothamBold
+redeem.TextSize = 17
+redeem.TextColor3 = Color3.fromRGB(15, 15, 20)
+redeem.Parent = card
+corner(redeem, 22)
+rainbow(redeem)
+
+-- ข้อความล่าง
+local info = Instance.new("TextLabel")
+info.Position = UDim2.fromOffset(24, 280)
+info.Size = UDim2.new(1, -48, 0, 20)
+info.BackgroundTransparency = 1
+info.Text = "ⓘ  Get a key, paste it in, then redeem."
+info.Font = Enum.Font.Gotham
+info.TextSize = 13
+info.TextXAlignment = Enum.TextXAlignment.Left
+info.TextColor3 = Color3.fromRGB(170, 175, 185)
+info.Parent = card
+
+--============== อนิเมชันสายรุ้ง ==============
+local hue = 0
+local conn = RunService.RenderStepped:Connect(function(dt)
+    hue = (hue + dt * 0.25) % 1
+    local seq = rainbowSequence(hue)
+    for _, g in ipairs(rainbowGradients) do
+        g.Color = seq
+        g.Rotation = (g.Rotation + dt * 60) % 360
+    end
+end)
+
+-- เปิดการ์ดแบบเด้ง
+scale.Scale = scale.Scale * 0.8
+TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = scale.Scale / 0.8 }):Play()
+
+local function setInfo(text, color)
+    info.Text = text
+    info.TextColor3 = color
+end
+
+local function shake()
+    local p = card.Position
+    for _, x in ipairs({ -10, 10, -6, 6, 0 }) do
+        card.Position = p + UDim2.fromOffset(x, 0)
+        task.wait(0.04)
+    end
+    card.Position = p
+end
+
+local function closeGui()
+    conn:Disconnect()
+    gui:Destroy()
+end
+
+--============== หน้าหลัก WindUI ==============
+local function loadMain()
+    local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+    local Window = WindUI:CreateWindow({
+        Title = "",
+        Folder = "MyTestHub",
+        Size = UDim2.fromOffset(500, 400),
+        Theme = "Dark",
+        ToggleKey = Enum.KeyCode.RightShift,
+    })
+
+    local Tab = Window:Tab({ Title = "" })
+end
+
+--============== ปุ่ม ==============
+getKey.MouseButton1Click:Connect(function()
+    if setclipboard then
+        setclipboard(KEY_LINK)
+        setInfo("✓ คัดลอกลิงก์รับคีย์แล้ว", Color3.fromRGB(120, 220, 255))
+    else
+        setInfo("ลิงก์: " .. KEY_LINK, Color3.fromRGB(120, 220, 255))
+    end
+end)
+
+redeem.MouseButton1Click:Connect(function()
+    local key = box.Text:gsub("%s", "")
+    if key == CORRECT_KEY then
+        setInfo("✓ คีย์ถูกต้อง กำลังโหลด...", Color3.fromRGB(110, 230, 140))
+        TweenService:Create(card, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(scale, TweenInfo.new(0.3), { Scale = 0 }):Play()
+        task.wait(0.35)
+        closeGui()
+        loadMain()
+    else
+        setInfo("✕ คีย์ไม่ถูกต้อง ลองใหม่อีกครั้ง", Color3.fromRGB(255, 100, 100))
+        task.spawn(shake)
+    end
+end)
+
+close.MouseButton1Click:Connect(closeGui)
